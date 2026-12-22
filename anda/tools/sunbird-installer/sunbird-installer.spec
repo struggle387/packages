@@ -68,6 +68,12 @@ for entry in sunbird sunbird-gate-only; do
     grep -qx 'Icon=tools[.]sunbird[.]Sunbird' "$desktop"
 done
 
+%post
+if [ "$1" -eq 1 ]; then
+    echo "Sunbird setup is required. Run sunbird-installer in a terminal as your regular user (without sudo)."
+    echo "Already have Discord Phoenix? Run sunbird-installer-existing instead."
+fi
+
 %files
 %license LICENSE
 %doc README.md
