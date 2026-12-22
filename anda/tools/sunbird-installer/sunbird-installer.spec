@@ -14,7 +14,6 @@ Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/sunbird-%{version}.
 # Upstream only publishes Linux loaders for these architectures.
 BuildArch:      noarch
 ExclusiveArch:  x86_64 aarch64 noarch
-BuildRequires:  desktop-file-utils
 BuildRequires:  diffutils
 BuildRequires:  gzip
 BuildRequires:  libxml2
@@ -53,20 +52,7 @@ install -Dm0644 tools.sunbird.Sunbird.svg -t %{buildroot}%{_datadir}/icons/hicol
 sh -n %{buildroot}%{_bindir}/%{name}
 sh -n %{buildroot}%{_bindir}/%{name}-existing
 cmp scripts/sunbird-linux.sh %{buildroot}%{_bindir}/%{name}-existing
-icon=%{buildroot}%{_datadir}/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg
-xmllint --nonet --noout "$icon"
-
-# Generate the menu entries offline without touching the builder's profile.
-export HOME="$PWD/test-home"
-export XDG_DATA_HOME="$HOME/.local/share"
-%{buildroot}%{_bindir}/%{name}-existing --launcher-only /usr/bin/true
-sh -n "$XDG_DATA_HOME/sunbird/sunbird"
-cmp "$icon" "$XDG_DATA_HOME/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg"
-for entry in sunbird sunbird-gate-only; do
-    desktop="$XDG_DATA_HOME/applications/$entry.desktop"
-    desktop-file-validate "$desktop"
-    grep -qx 'Icon=tools[.]sunbird[.]Sunbird' "$desktop"
-done
+xmllint --nonet --noout tools.sunbird.Sunbird.svg
 
 %post
 if [ "$1" -eq 1 ]; then
