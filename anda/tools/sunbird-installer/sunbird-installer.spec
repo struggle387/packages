@@ -1,3 +1,4 @@
+%global appid tools.sunbird.Installer
 # Sunbird compares this script's CRC with upstream when checking for updates.
 %global __brp_mangle_shebangs_exclude_from ^%{_bindir}/sunbird-installer-existing$
 
@@ -10,10 +11,15 @@ Packager:       struggle387 <github.struggle387@passmail.net>
 License:        EUPL-1.2
 URL:            https://github.com/sunbird-tools/sunbird
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/sunbird-%{version}.tar.gz
+Source1:        sunbird.desktop
+Source2:        sunbird-installer-menu
+Source3:        %{appid}.metainfo.xml
+Patch0:         use-packaged-installer.patch
 
 # Upstream only publishes Linux loaders for these architectures.
 BuildArch:      noarch
 ExclusiveArch:  x86_64 aarch64 noarch
+BuildRequires:  desktop-file-utils
 BuildRequires:  diffutils
 BuildRequires:  gzip
 BuildRequires:  libxml2
@@ -38,7 +44,7 @@ installation. The launcher, desktop entries and loader are installed in
 the user's home directory and managed separately from this package.
 
 %prep
-%autosetup -n sunbird-%{version}
+%autosetup -p1 -n sunbird-%{version}
 
 %build
 # Extract the same icon that the upstream installer uses for both shortcuts.
@@ -48,8 +54,13 @@ sed -n '/^<svg /,/^<\/svg>$/p' scripts/sunbird-linux.sh > tools.sunbird.Sunbird.
 install -Dm0755 scripts/install-discord.sh %{buildroot}%{_bindir}/%{name}
 install -Dm0755 scripts/sunbird-linux.sh %{buildroot}%{_bindir}/%{name}-existing
 install -Dm0644 tools.sunbird.Sunbird.svg -t %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/
+desktop-file-install --dir=%{buildroot}%{_datadir}/applications %{SOURCE1}
+install -Dm0755 %{SOURCE2} %{buildroot}%{_libexecdir}/%{name}-menu
+install -Dm0644 %{SOURCE3} -t %{buildroot}%{_metainfodir}/
 
 %check
+desktop-file-validate %{buildroot}%{_datadir}/applications/sunbird.desktop
+sh -n %{buildroot}%{_libexecdir}/%{name}-menu
 sh -n %{buildroot}%{_bindir}/%{name}
 sh -n %{buildroot}%{_bindir}/%{name}-existing
 cmp scripts/sunbird-linux.sh %{buildroot}%{_bindir}/%{name}-existing
@@ -57,7 +68,7 @@ xmllint --nonet --noout tools.sunbird.Sunbird.svg
 
 %post
 if [ "$1" -eq 1 ]; then
-    echo "Sunbird setup is required. Run sunbird-installer in a terminal as your regular user (without sudo)."
+    echo "Open Sunbird Installer from your applications menu or run sunbird-installer without sudo."
     echo "Already have Discord Phoenix? Run sunbird-installer-existing instead."
 fi
 
@@ -101,6 +112,9 @@ CLEANUP
 %doc README.md
 %{_bindir}/%{name}
 %{_bindir}/%{name}-existing
+%{_libexecdir}/%{name}-menu
+%{_datadir}/applications/sunbird.desktop
+%{_metainfodir}/%{appid}.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg
 
 %changelog

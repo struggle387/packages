@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sunbird Installer
+Comment=Set up Sunbird and Discord Phoenix
+Exec=/usr/libexec/sunbird-installer-menu
+Icon=tools.sunbird.Sunbird
+Terminal=true
+Categories=Network;InstantMessaging;
+Keywords=Discord;Phoenix;Setup;

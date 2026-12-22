@@ -1,0 +1,25 @@
+#!/bin/sh
+# The per-user sunbird.desktop replaces the system installer in the menu.
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+apps=$data/applications
+first_run=true
+if [ -e "$apps/sunbird.desktop" ] || [ -e "$apps/sunbird-gate-only.desktop" ]; then
+    first_run=false
+fi
+
+/usr/bin/sunbird-installer
+status=$?
+if [ "$status" -ne 0 ]; then
+    # Upstream writes both shortcuts before the first loader download.
+    # On failure, expose setup again without removing pre-existing entries.
+    if [ "$first_run" = true ]; then
+        for entry in "$apps/sunbird.desktop" "$apps/sunbird-gate-only.desktop"; do
+            if grep -Fqs "Exec=\"$data/sunbird/sunbird\"" "$entry"; then
+                rm -f -- "$entry"
+            fi
+        done
+    fi
+    printf '\nSetup did not finish. Press Enter to close this window. '
+    read -r answer
+fi
+exit "$status"

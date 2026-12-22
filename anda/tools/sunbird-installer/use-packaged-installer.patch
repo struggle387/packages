@@ -1,0 +1,47 @@
+--- a/scripts/install-discord.sh
++++ b/scripts/install-discord.sh
+@@ -177,42 +177,4 @@
+-   # Runs Sunbird's installer for this OS. Fetched whole first, so a failed
+-   # download is an error instead of an empty script that does nothing.
++   # Use the RPM's Linux installer for setup, refresh and removal.
+    sunbird_sh() {
+-      case $site in
+-         https://* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) ;;
+-         *)
+-            echo "SUNBIRD_SITE must be https:// or a localhost server, not $site" >&2
+-            exit 1
+-            ;;
+-      esac
+-      # Both channels publish their own installer artifacts, so the
+-      # download and (for a refresh) its CRC come from the same base.
+-      base=$site
+-      [ "$channel" = stable ] || base=$site/$channel
+-      tmp_script=$(mktemp) ||
+-         { echo "Couldn't download Sunbird's installer from $site" >&2; exit 1; }
+-      if ! curl -fsSL -o "$tmp_script" "$base/plugins/sunbird-$os.sh"; then
+-         echo "Couldn't download Sunbird's installer from $site" >&2
+-         rm -f "$tmp_script"
+-         exit 1
+-      fi
+-      if [ "${1:-}" = --launcher-only ]; then
+-         # A refresh fetched on the user's behalf gets the same check the
+-         # launcher applies to its own replacement: the version.json CRC
+-         # for this installer, over the exact bytes about to run.
+-         want_crc=
+-         if version_json=$(curl -fsSL "$base/version.json" 2>/dev/null); then
+-            want_crc=$(printf '%s\n' "$version_json" |
+-               sed -n "s/.*\"sunbird-$os.sh\": *\([0-9]*\).*/\1/p" | head -n 1)
+-         fi
+-         have_crc=$(gzip -c <"$tmp_script" | tail -c8 | od -An -N4 -tu4 | tr -d ' \n' 2>/dev/null)
+-         if [ -z "$want_crc" ] || [ "$have_crc" != "$want_crc" ]; then
+-            echo "Couldn't verify Sunbird's installer from $base/version.json; not refreshing the launcher." >&2
+-            rm -f "$tmp_script"
+-            exit 1
+-         fi
+-      fi
+-      status=0
+-      SUNBIRD_CHANNEL=$channel SUNBIRD_APP=${SUNBIRD_APP:-} sh -s -- "$@" <"$tmp_script" || status=$?
+-      rm -f "$tmp_script"
+-      return $status
++      SUNBIRD_CHANNEL=$channel SUNBIRD_APP=${SUNBIRD_APP:-} /usr/bin/sunbird-installer-existing "$@"
+    }
