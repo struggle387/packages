@@ -3,7 +3,7 @@
 
 Name:           sunbird-installer
 Version:        0.8.7
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        Command-line installer for Sunbird and Discord Phoenix
 Packager:       struggle387 <github.struggle387@passmail.net>
 
@@ -76,5 +76,5 @@ done
 %{_datadir}/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg
 
 %changelog
-* Tue Dec 22 2026 struggle387 <github.struggle387@passmail.net> - 0.8.7-3
+* Tue Dec 22 2026 struggle387 <github.struggle387@passmail.net> - 0.8.7-1
 - Initial Terra package
