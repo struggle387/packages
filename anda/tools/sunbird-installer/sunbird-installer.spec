@@ -28,6 +28,7 @@ Requires:       grep
 Requires:       gzip
 Requires:       sed
 Requires:       tar
+Requires(preun): /usr/bin/setpriv
 
 %description
 Sunbird adds plugins and themes to Discord Phoenix.
@@ -59,6 +60,41 @@ if [ "$1" -eq 1 ]; then
     echo "Sunbird setup is required. Run sunbird-installer in a terminal as your regular user (without sudo)."
     echo "Already have Discord Phoenix? Run sunbird-installer-existing instead."
 fi
+
+%preun
+# Only on final removal. Never run the network installer as root or scan homes.
+[ "$1" -eq 0 ] || exit 0
+uid=${SUDO_UID:-$(cat /proc/self/loginuid 2>/dev/null)}
+case "$uid" in
+    ''|*[!0-9]*|0*|4294967295) echo "No invoking user identified. Skipping Sunbird cleanup."; exit 0 ;;
+esac
+gid=$(id -g "$uid") || exit 0
+/usr/bin/setpriv --reuid "$uid" --regid "$gid" --clear-groups --reset-env --no-new-privs /bin/sh -e <<'CLEANUP' || echo "Sunbird cleanup was incomplete."
+[ "$(id -u)" -ne 0 ] && [ -n "$HOME" ] && [ "$HOME" != / ] || exit 0
+data="$HOME/.local/share"
+launcher="$data/sunbird/sunbird"
+phoenix="$HOME/.local/opt/discord-phoenix"
+[ -f "$launcher" ] && [ ! -L "$launcher" ] || exit 0
+grep -Fqx "home='$data/sunbird'" "$launcher" || exit 0
+
+# Never follow a custom launcher target or remove an independently installed client.
+if [ ! -L "$phoenix" ] && [ ! -L "$phoenix/.install-discord" ] &&
+   grep -Eq '^[0-9]+([.][0-9]+)+$' "$phoenix/.install-discord" 2>/dev/null &&
+   grep -Fqx -e "discord='$phoenix/bin/discord-phoenix'" -e "discord='$phoenix/bin/DiscordDevelopment'" "$launcher"; then
+    rm -rf -- "$phoenix"
+fi
+for entry in "$data/applications/sunbird.desktop" "$data/applications/sunbird-gate-only.desktop" \
+             "$data/applications/com.discord.libdiscord.desktop" "$HOME/.config/autostart/sunbird.desktop"; do
+    if [ -f "$entry" ] && grep -Fqs "$launcher" "$entry"; then
+        rm -f -- "$entry"
+    fi
+done
+if [ "$(readlink "$HOME/.local/bin/sunbird")" = "$launcher" ]; then
+    rm -f -- "$HOME/.local/bin/sunbird"
+fi
+rm -f -- "$data/icons/hicolor/scalable/apps/tools.sunbird.Sunbird.svg"
+rm -rf -- "$data/sunbird"
+CLEANUP
 
 %files
 %license LICENSE
